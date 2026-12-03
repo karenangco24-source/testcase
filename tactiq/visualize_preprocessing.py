@@ -24,6 +24,7 @@ import numpy as np
 from .config import CFG
 from .detect import build_cells, detect_dots
 from .preprocess import preprocess_file
+from .translate import save_translation, translate_cells
 
 EXTS = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff")
 
@@ -219,6 +220,10 @@ def process(path, out_root, cfg=CFG):
         json.dump({"image": os.path.basename(path), "image_info": info, "grid": grid,
                    "settings_stamp": cfg.stamp(), "cells": cells_json}, f, indent=1)
 
+    # translation (Task 2): independent UEB Grade 2 translator, no Liblouis ---------------------
+    words, text_lines = translate_cells(cells)
+    save_translation(out, cells, words, text_lines)
+
     n_lines = len({c.line for c in cells})
     summary = {
         "image": os.path.basename(path),
@@ -231,6 +236,8 @@ def process(path, out_root, cfg=CFG):
         "min_dot_confidence": round(float(dots.conf.min()), 3) if len(dots.conf) else 0.0,
         "text_lines": n_lines, "cells_detected": len(cells),
         "page_skew_deg": round(grid["skew"], 2),
+        "translated_text": " / ".join(text_lines),
+        "words_flagged_by_rules": sum(1 for w in words if not w.valid),
     }
     _write_report(out, stem, summary, cfg)
     return summary
